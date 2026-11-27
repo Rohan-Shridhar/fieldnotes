@@ -1,4 +1,9 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import {
+  BlendMode,
+  PDFDocument,
+  StandardFonts,
+  rgb
+} from 'pdf-lib';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -6,34 +11,55 @@ import { fileURLToPath } from 'node:url';
 
 const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const LOGO_PATHS = [
-  fileURLToPath(new URL('../images/logo.png', import.meta.url)),
-  join(process.cwd(), 'images', 'logo.png')
-];
+const imageCache = new Map();
 
-let logoBytesPromise = null;
+function imagePaths(fileName) {
+  return [
+    fileURLToPath(new URL(`../images/${fileName}`, import.meta.url)),
+    join(process.cwd(), 'images', fileName)
+  ];
+}
 
 /**
- * Read the Fieldnotes logo once per process.
+ * Read an image from the images folder once per process.
  * Returns null when the file cannot be found so that
  * certificate generation still succeeds.
  */
-function loadLogoBytes() {
-  if (!logoBytesPromise) {
-    logoBytesPromise = (async () => {
-      for (const candidate of LOGO_PATHS) {
-        try {
-          return await readFile(candidate);
-        } catch {
-          // Try the next candidate location.
+function loadImageBytes(fileName) {
+  if (!imageCache.has(fileName)) {
+    imageCache.set(
+      fileName,
+      (async () => {
+        for (const candidate of imagePaths(fileName)) {
+          try {
+            return await readFile(candidate);
+          } catch {
+            // Try the next candidate location.
+          }
         }
-      }
 
-      return null;
-    })();
+        return null;
+      })()
+    );
   }
 
-  return logoBytesPromise;
+  return imageCache.get(fileName);
+}
+
+/**
+ * Embed an image, returning null if it is missing or invalid.
+ */
+async function embedImage(pdf, fileName) {
+  const bytes = await loadImageBytes(fileName);
+
+  if (!bytes) return null;
+
+  try {
+    return await pdf.embedPng(bytes);
+  } catch (error) {
+    console.error(`Certificate image ${fileName} could not be embedded:`, error);
+    return null;
+  }
 }
 
 /**
@@ -136,6 +162,7 @@ export async function buildCertificate({
   const muted = rgb(0.43, 0.49, 0.44);
   const line = rgb(0.81, 0.85, 0.81);
   const paper = rgb(0.985, 0.988, 0.97);
+  const black = rgb(0, 0, 0);
 
   const serif = await pdf.embedFont(
     StandardFonts.TimesRoman
@@ -153,17 +180,9 @@ export async function buildCertificate({
     StandardFonts.HelveticaBold
   );
 
-  const logoBytes = await loadLogoBytes();
-
-  let logo = null;
-
-  if (logoBytes) {
-    try {
-      logo = await pdf.embedPng(logoBytes);
-    } catch (error) {
-      console.error('Certificate logo could not be embedded:', error);
-    }
-  }
+  const logo = await embedImage(pdf, 'logo.png');
+  const background = await embedImage(pdf, 'certificate-bg.png');
+  const signature = await embedImage(pdf, 'signature.png');
 
   // Certificate background
   page.drawRectangle({
@@ -173,6 +192,16 @@ export async function buildCertificate({
     height,
     color: paper
   });
+
+  // Decorative background artwork covers the full page
+  if (background) {
+    page.drawImage(background, {
+      x: 0,
+      y: 0,
+      width,
+      height
+    });
+  }
 
   // Outer border
   page.drawRectangle({
@@ -184,8 +213,16 @@ export async function buildCertificate({
     borderWidth: 1
   });
 
-  // Header logo
+  // Header logo, on a paper plate so it reads over the dotted artwork
   if (logo) {
+    page.drawRectangle({
+      x: 55,
+      y: height - 89,
+      width: 32,
+      height: 32,
+      color: paper
+    });
+
     page.drawImage(logo, {
       x: 58,
       y: height - 86,
@@ -196,21 +233,27 @@ export async function buildCertificate({
 
   // Header
   page.drawText('FIELDNOTES', {
-    x: logo ? 94 : 58,
+    x: logo ? 96 : 58,
     y: height - 73,
-    size: 10,
+    size: 12,
     font: sansBold,
-    color: green,
+    color: black,
     characterSpacing: 2
   });
 
-  page.drawText('LEARNING SERIES', {
-    x: width - 170,
+  const seriesLabel = 'LEARNING SERIES';
+  const seriesSpacing = 1.3;
+  const seriesWidth =
+    sansBold.widthOfTextAtSize(seriesLabel, 11) +
+    seriesSpacing * (seriesLabel.length - 1);
+
+  page.drawText(seriesLabel, {
+    x: width - 58 - seriesWidth,
     y: height - 73,
-    size: 9,
-    font: sans,
-    color: muted,
-    characterSpacing: 1.3
+    size: 11,
+    font: sansBold,
+    color: black,
+    characterSpacing: seriesSpacing
   });
 
   page.drawLine({
@@ -327,6 +370,33 @@ export async function buildCertificate({
     color: ink
   });
 
+  // Authorised signature, right aligned with the page margins
+  if (signature) {
+    const signatureWidth = 104;
+    const signatureHeight =
+      (signatureWidth * signature.height) / signature.width;
+    const signatureX = width - 58 - signatureWidth;
+
+    // The signature artwork sits on white, so multiply blending
+    // drops the white out and keeps the background intact.
+    page.drawImage(signature, {
+      x: signatureX,
+      y: 126,
+      width: signatureWidth,
+      height: signatureHeight,
+      blendMode: BlendMode.Multiply
+    });
+
+    page.drawText('FIELDNOTES', {
+      x: signatureX,
+      y: 112,
+      size: 7,
+      font: sansBold,
+      color: muted,
+      characterSpacing: 1
+    });
+  }
+
   // Footer
   page.drawLine({
     start: { x: 58, y: 96 },
@@ -338,18 +408,18 @@ export async function buildCertificate({
   page.drawText('COMPLETION KEY', {
     x: 58,
     y: 70,
-    size: 7,
+    size: 9,
     font: sansBold,
-    color: muted,
+    color: black,
     characterSpacing: 1
   });
 
   page.drawText(safeKey, {
     x: 170,
     y: 68,
-    size: 11,
+    size: 13,
     font: sansBold,
-    color: green,
+    color: black,
     characterSpacing: 2
   });
 
