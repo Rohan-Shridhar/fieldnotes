@@ -33,6 +33,9 @@ Fieldnotes takes learners through three short lessons, followed by a five-questi
 - Vercel Serverless Functions
 - pdf-lib
 
+<img width="950" height="671" alt="image" src="https://github.com/user-attachments/assets/2a57a830-a5cd-4b60-bb3a-d7673d97e467" />
+
+
 ## Getting Started
 
 ### Prerequisites
