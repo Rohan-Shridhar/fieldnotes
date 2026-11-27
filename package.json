@@ -1,0 +1,16 @@
+{
+  "name": "ai-fundamentals-learning-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A small single-page AI fundamentals learning programme with PDF completion certificates.",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "vercel": "^41.6.2"
+  }
+}
