@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f2">
   <meta name="description" content="A short, practical introduction to artificial intelligence, machine learning and responsible AI.">
-  <title>AI Fundamentals — Learning Programme</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Fieldnotes</title>
+  <link rel="icon" href="images/logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="images/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
@@ -16,8 +17,8 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Course navigation">
-      <a class="brand" href="#overview" aria-label="AI Fundamentals home">
-        <span class="brand-mark" aria-hidden="true">a<span>i</span></span>
+      <a class="brand" href="#overview" aria-label="Fieldnotes home">
+        <img class="brand-mark" src="images/logo.png" alt="" aria-hidden="true" width="37" height="37">
         <span class="brand-copy"><strong>FIELDNOTES</strong><small>LEARNING SERIES / 01</small></span>
       </a>
 
@@ -47,6 +48,8 @@
           <span class="nav-index">05</span><span class="nav-text">Certificate</span><span class="nav-state" aria-hidden="true"></span>
         </button>
       </nav>
+
+      <button class="reset-button" id="reset-progress" type="button">Reset</button>
 
       <div class="sidebar-bottom">
         <div class="progress-heading"><span>COURSE PROGRESS</span><strong id="progress-percent">0%</strong></div>
@@ -172,7 +175,7 @@
             <p class="issue-number">COURSE COMPLETED</p><h1 id="certificate-title-ready">A record of<br><em>what you learned.</em></h1>
             <p class="lead">Your assessment is complete. Your certificate is ready to generate.</p>
             <div class="certificate-preview" id="certificate-preview">
-              <div class="certificate-inner"><div class="certificate-topline">FIELDNOTES <span>LEARNING SERIES</span></div><div class="certificate-rule"></div><p class="certificate-overline">CERTIFICATE OF COMPLETION</p><h2>AI Fundamentals</h2><p class="certificate-presented">This is to acknowledge that</p><p class="certificate-name" id="preview-name">Learner Name</p><p class="certificate-description">has completed the introductory learning programme in Artificial Intelligence Fundamentals, including three lessons and a knowledge assessment.</p><div class="certificate-bottom"><div><span>DATE OF COMPLETION</span><strong id="preview-date">—</strong></div><div><span>ASSESSMENT SCORE</span><strong id="preview-score">—</strong></div></div><div class="certificate-key-row"><span>COMPLETION KEY</span><strong id="preview-key">—</strong></div></div>
+              <div class="certificate-inner"><div class="certificate-topline"><span class="certificate-brand"><img src="images/logo.png" alt="">FIELDNOTES</span><span>LEARNING SERIES</span></div><div class="certificate-rule"></div><p class="certificate-overline">CERTIFICATE OF COMPLETION</p><h2>AI Fundamentals</h2><p class="certificate-presented">This is to acknowledge that</p><p class="certificate-name" id="preview-name">Learner Name</p><p class="certificate-description">has completed the introductory learning programme in Artificial Intelligence Fundamentals, including three lessons and a knowledge assessment.</p><div class="certificate-bottom"><div><span>DATE OF COMPLETION</span><strong id="preview-date">—</strong></div><div><span>ASSESSMENT SCORE</span><strong id="preview-score">—</strong></div></div><div class="certificate-key-row"><span>COMPLETION KEY</span><strong id="preview-key">—</strong></div></div>
             </div>
             <div class="certificate-actions"><button class="button button-primary" id="download-certificate" type="button">Download certificate PDF <span aria-hidden="true">↓</span></button><p class="certificate-disclaimer">This certificate is a personal completion record. It is not a third-party verified credential.</p></div>
             <p id="certificate-message" class="form-message" role="status" aria-live="polite"></p>

@@ -1,7 +1,40 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const LOGO_PATHS = [
+  fileURLToPath(new URL('../images/logo.png', import.meta.url)),
+  join(process.cwd(), 'images', 'logo.png')
+];
+
+let logoBytesPromise = null;
+
+/**
+ * Read the Fieldnotes logo once per process.
+ * Returns null when the file cannot be found so that
+ * certificate generation still succeeds.
+ */
+function loadLogoBytes() {
+  if (!logoBytesPromise) {
+    logoBytesPromise = (async () => {
+      for (const candidate of LOGO_PATHS) {
+        try {
+          return await readFile(candidate);
+        } catch {
+          // Try the next candidate location.
+        }
+      }
+
+      return null;
+    })();
+  }
+
+  return logoBytesPromise;
+}
 
 /**
  * Generate a cryptographically random 12-character key.
@@ -120,6 +153,18 @@ export async function buildCertificate({
     StandardFonts.HelveticaBold
   );
 
+  const logoBytes = await loadLogoBytes();
+
+  let logo = null;
+
+  if (logoBytes) {
+    try {
+      logo = await pdf.embedPng(logoBytes);
+    } catch (error) {
+      console.error('Certificate logo could not be embedded:', error);
+    }
+  }
+
   // Certificate background
   page.drawRectangle({
     x: 0,
@@ -139,9 +184,19 @@ export async function buildCertificate({
     borderWidth: 1
   });
 
+  // Header logo
+  if (logo) {
+    page.drawImage(logo, {
+      x: 58,
+      y: height - 86,
+      width: 26,
+      height: 26
+    });
+  }
+
   // Header
   page.drawText('FIELDNOTES', {
-    x: 58,
+    x: logo ? 94 : 58,
     y: height - 73,
     size: 10,
     font: sansBold,

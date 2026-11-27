@@ -339,6 +339,60 @@
     });
   });
 
+  $('#reset-progress').addEventListener('click', () => {
+    const confirmed = window.confirm(
+      'Reset all progress on this device? Your lessons, assessment result and completion key will be cleared.'
+    );
+
+    if (!confirmed) return;
+
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage is unavailable; in-memory state is still reset.
+    }
+
+    Object.assign(state, defaultState());
+    quizSubmitted = false;
+
+    $('#learner-name').value = '';
+    $('#learner-email').value = '';
+
+    $('#name-error').textContent = '';
+    $('#email-error').textContent = '';
+
+    $('#learner-name').removeAttribute('aria-invalid');
+    $('#learner-email').removeAttribute('aria-invalid');
+
+    setMessage($('#details-message'), '');
+    setMessage($('#certificate-message'), '');
+
+    $('#quiz-questions').innerHTML = '';
+    $('#quiz-result').hidden = true;
+
+    $('#quiz-form')
+      .querySelectorAll('input,button[type="submit"]')
+      .forEach(element => {
+        element.disabled = false;
+      });
+
+    setMessage(
+      $('#quiz-message'),
+      'Select an answer for every question before submitting.'
+    );
+
+    $('#certificate-locked').hidden = false;
+    $('#certificate-ready').hidden = true;
+
+    $('#preview-name').textContent = 'Learner Name';
+    $('#preview-date').textContent = '—';
+    $('#preview-score').textContent = '—';
+    $('#preview-key').textContent = '—';
+
+    updateProgress();
+    showView('details');
+  });
+
   function renderQuiz() {
     if (quizSubmitted) {
       showQuizResult();
@@ -434,12 +488,14 @@
     quizSubmitted = true;
 
     if (state.passed) {
-      state.completedAt = new Date().toISOString();
-
-      saveState();
-      updateProgress();
+      state.completedAt = state.completedAt || new Date().toISOString();
+    } else {
+      state.completedAt = null;
+      state.certificateKey = null;
     }
 
+    saveState();
+    updateProgress();
     showQuizResult();
   });
 
@@ -468,6 +524,14 @@
         >
           View your certificate
           <span aria-hidden="true">→</span>
+        </button>
+        <button
+          class="button button-ghost"
+          type="button"
+          data-retry-quiz
+        >
+          Retake quiz
+          <span aria-hidden="true">↻</span>
         </button>
       `
       : `
@@ -513,14 +577,8 @@
   }
 
   function resetQuiz() {
-    state.score = null;
-    state.passed = false;
-    state.certificateKey = null;
-    state.completedAt = null;
-
+    // Keeps the stored result until a new attempt is submitted.
     quizSubmitted = false;
-
-    saveState();
 
     $('#quiz-questions').innerHTML = '';
     $('#quiz-result').hidden = true;
